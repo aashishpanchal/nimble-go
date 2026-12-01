@@ -1,0 +1,39 @@
+# Cross-platform Linux binary + AppImage builder image (supports linux/amd64 and linux/arm64).
+FROM golang:1.26-trixie
+
+ARG TARGETARCH
+ARG WAILS_VERSION=v3.0.0
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    wget \
+    file \
+    binutils \
+    patchelf \
+    desktop-file-utils \
+    dpkg-dev \
+    pkg-config \
+    gcc \
+    libc6-dev \
+    libglib2.0-dev-bin \
+    libgtk-3-dev \
+    libwebkit2gtk-4.1-dev \
+    libgtk-4-dev \
+    libwebkitgtk-6.0-dev \
+    librsvg2-dev \
+    libgirepository1.0-dev \
+    libpango1.0-dev \
+    libgdk-pixbuf-2.0-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN go install github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}
+
+# Pre-cache linuxdeploy for the container architecture so offline/repeated builds are fast.
+RUN ARCH_NAME=$(case "${TARGETARCH}" in arm64) echo "aarch64" ;; *) echo "x86_64" ;; esac) && \
+    mkdir -p /opt/appimage && \
+    wget -q -O "/opt/appimage/linuxdeploy-${ARCH_NAME}.AppImage" \
+      "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-${ARCH_NAME}.AppImage" && \
+    chmod +x "/opt/appimage/linuxdeploy-${ARCH_NAME}.AppImage"
+
+WORKDIR /app
