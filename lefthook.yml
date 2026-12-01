@@ -1,0 +1,46 @@
+# lefthook.yml
+# https://github.com/evilmartians/lefthook
+
+pre-commit:
+  parallel: true
+  commands:
+    # --- Frontend (view) ---
+    web-format:
+      glob: "view/**/*.{ts,tsx,js,json}"
+      run: cd view && bun run format
+      stage_fixed: true
+
+    web-lint:
+      glob: "view/**/*.{ts,tsx,js,json}"
+      run: cd view && bun run check:oxc
+
+    web-tsc:
+      glob: "view/**/*.{ts,tsx,js,json}"
+      run: cd view && bun run check:tsc
+
+    web-test:
+      glob: "view/**/*.{ts,tsx}"
+      run: cd view && bun run test
+
+    # --- Go Backend ---
+    go-format:
+      glob: "**/*.go"
+      run: |
+        if command -v gofumpt >/dev/null 2>&1; then
+          gofumpt -w {staged_files}
+        else
+          gofmt -w {staged_files}
+        fi
+      stage_fixed: true
+
+    go-lint:
+      glob: "**/*.go"
+      run: |
+        if [ ! -d "view/dist" ] || [ -z "$(ls -A view/dist 2>/dev/null)" ]; then
+          cd view && bun run build
+        fi
+        golangci-lint run ./...
+
+    go-test:
+      glob: "**/*.go"
+      run: go test ./src/...
